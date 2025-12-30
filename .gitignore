@@ -43,3 +43,17 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Test scripts and temporary files
+test_share.sh
+test_share_functionality.md
+
+# Platform specific build files
+**/Podfile.lock
+**/Pods/
+**/Runner.xcworkspace/
+**/Runner.xcodeproj/
+
+# Additional build artifacts
+**/build/
+**/ephemeral/

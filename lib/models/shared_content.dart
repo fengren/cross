@@ -1,6 +1,78 @@
-import 'package:intl/intl.dart';
+/// 分享的图片数据
+class SharedImage {
+  final String uri;
+  final String localPath;
+  final String? fileName;
+  final int? fileSize;
+  
+  const SharedImage({
+    required this.uri,
+    required this.localPath,
+    this.fileName,
+    this.fileSize,
+  });
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'uri': uri,
+      'localPath': localPath,
+      'fileName': fileName,
+      'fileSize': fileSize,
+    };
+  }
+  
+  factory SharedImage.fromJson(Map<String, dynamic> json) {
+    return SharedImage(
+      uri: json['uri'] as String,
+      localPath: json['localPath'] as String,
+      fileName: json['fileName'] as String?,
+      fileSize: json['fileSize'] as int?,
+    );
+  }
+}
 
-/// 分享内容数据模型
+/// 发布状态枚举
+enum PublishStatus {
+  notPublished,
+  publishing,
+  published,
+  failed,
+}
+
+/// 发布记录
+class PublishRecord {
+  final String integrationName;
+  final DateTime publishedAt;
+  final String? pageId;
+  final String? pageUrl;
+  
+  const PublishRecord({
+    required this.integrationName,
+    required this.publishedAt,
+    this.pageId,
+    this.pageUrl,
+  });
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'integrationName': integrationName,
+      'publishedAt': publishedAt.toIso8601String(),
+      'pageId': pageId,
+      'pageUrl': pageUrl,
+    };
+  }
+  
+  factory PublishRecord.fromJson(Map<String, dynamic> json) {
+    return PublishRecord(
+      integrationName: json['integrationName'] as String,
+      publishedAt: DateTime.parse(json['publishedAt'] as String),
+      pageId: json['pageId'] as String?,
+      pageUrl: json['pageUrl'] as String?,
+    );
+  }
+}
+
+/// 分享的内容数据
 class SharedContent {
   final String id;
   final String? text;
@@ -8,7 +80,13 @@ class SharedContent {
   final DateTime receivedAt;
   final String sourceApp;
   final String localDirectory;
-
+  
+  // AI 处理相关字段
+  final String? aiProcessedContent;
+  final PublishStatus publishStatus;
+  final List<PublishRecord> publishedTo;
+  final DateTime? lastProcessedAt;
+  
   const SharedContent({
     required this.id,
     this.text,
@@ -16,8 +94,12 @@ class SharedContent {
     required this.receivedAt,
     required this.sourceApp,
     required this.localDirectory,
+    this.aiProcessedContent,
+    this.publishStatus = PublishStatus.notPublished,
+    this.publishedTo = const [],
+    this.lastProcessedAt,
   });
-
+  
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -26,9 +108,13 @@ class SharedContent {
       'receivedAt': receivedAt.toIso8601String(),
       'sourceApp': sourceApp,
       'localDirectory': localDirectory,
+      'aiProcessedContent': aiProcessedContent,
+      'publishStatus': publishStatus.name,
+      'publishedTo': publishedTo.map((record) => record.toJson()).toList(),
+      'lastProcessedAt': lastProcessedAt?.toIso8601String(),
     };
   }
-
+  
   factory SharedContent.fromJson(Map<String, dynamic> json) {
     return SharedContent(
       id: json['id'] as String,
@@ -39,9 +125,21 @@ class SharedContent {
       receivedAt: DateTime.parse(json['receivedAt'] as String),
       sourceApp: json['sourceApp'] as String,
       localDirectory: json['localDirectory'] as String,
+      aiProcessedContent: json['aiProcessedContent'] as String?,
+      publishStatus: PublishStatus.values.firstWhere(
+        (status) => status.name == json['publishStatus'],
+        orElse: () => PublishStatus.notPublished,
+      ),
+      publishedTo: (json['publishedTo'] as List<dynamic>?)
+          ?.map((record) => PublishRecord.fromJson(record as Map<String, dynamic>))
+          .toList() ?? [],
+      lastProcessedAt: json['lastProcessedAt'] != null 
+          ? DateTime.parse(json['lastProcessedAt'] as String)
+          : null,
     );
   }
-
+  
+  /// 复制并修改内容
   SharedContent copyWith({
     String? id,
     String? text,
@@ -49,6 +147,10 @@ class SharedContent {
     DateTime? receivedAt,
     String? sourceApp,
     String? localDirectory,
+    String? aiProcessedContent,
+    PublishStatus? publishStatus,
+    List<PublishRecord>? publishedTo,
+    DateTime? lastProcessedAt,
   }) {
     return SharedContent(
       id: id ?? this.id,
@@ -57,133 +159,10 @@ class SharedContent {
       receivedAt: receivedAt ?? this.receivedAt,
       sourceApp: sourceApp ?? this.sourceApp,
       localDirectory: localDirectory ?? this.localDirectory,
-    );
-  }
-}
-
-/// 分享图片数据模型
-class SharedImage {
-  final String uri;
-  final String localPath;
-  final String? fileName;
-  final int? fileSize;
-
-  const SharedImage({
-    required this.uri,
-    required this.localPath,
-    this.fileName,
-    this.fileSize,
-  });
-
-  Map<String, dynamic> toJson() {
-    return {
-      'uri': uri,
-      'localPath': localPath,
-      'fileName': fileName,
-      'fileSize': fileSize,
-    };
-  }
-
-  factory SharedImage.fromJson(Map<String, dynamic> json) {
-    return SharedImage(
-      uri: json['uri'] as String,
-      localPath: json['localPath'] as String,
-      fileName: json['fileName'] as String?,
-      fileSize: json['fileSize'] as int?,
-    );
-  }
-
-  SharedImage copyWith({
-    String? uri,
-    String? localPath,
-    String? fileName,
-    int? fileSize,
-  }) {
-    return SharedImage(
-      uri: uri ?? this.uri,
-      localPath: localPath ?? this.localPath,
-      fileName: fileName ?? this.fileName,
-      fileSize: fileSize ?? this.fileSize,
-    );
-  }
-}
-
-/// 分享历史记录模型
-class ShareHistory {
-  final String id;
-  final String title;
-  final DateTime createdAt;
-  final String directoryPath;
-  final int messageCount;
-  final int imageCount;
-  
-  const ShareHistory({
-    required this.id,
-    required this.title,
-    required this.createdAt,
-    required this.directoryPath,
-    required this.messageCount,
-    required this.imageCount,
-  });
-  
-  /// 格式化日期显示
-  String get formattedDate {
-    final now = DateTime.now();
-    final difference = now.difference(createdAt);
-    
-    if (difference.inDays == 0) {
-      if (difference.inHours == 0) {
-        return '${difference.inMinutes}分钟前';
-      }
-      return '${difference.inHours}小时前';
-    } else if (difference.inDays == 1) {
-      return '昨天';
-    } else if (difference.inDays < 7) {
-      return '${difference.inDays}天前';
-    } else {
-      return '${createdAt.year}-${createdAt.month.toString().padLeft(2, '0')}-${createdAt.day.toString().padLeft(2, '0')}';
-    }
-  }
-  
-  /// 转换为JSON
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'title': title,
-      'created_at': createdAt.millisecondsSinceEpoch,
-      'directory_path': directoryPath,
-      'message_count': messageCount,
-      'image_count': imageCount,
-    };
-  }
-  
-  /// 从JSON创建实例
-  factory ShareHistory.fromJson(Map<String, dynamic> json) {
-    return ShareHistory(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      createdAt: DateTime.fromMillisecondsSinceEpoch(json['created_at'] as int),
-      directoryPath: json['directory_path'] as String,
-      messageCount: json['message_count'] as int,
-      imageCount: json['image_count'] as int,
-    );
-  }
-
-  ShareHistory copyWith({
-    String? id,
-    String? title,
-    DateTime? createdAt,
-    String? directoryPath,
-    int? messageCount,
-    int? imageCount,
-  }) {
-    return ShareHistory(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      createdAt: createdAt ?? this.createdAt,
-      directoryPath: directoryPath ?? this.directoryPath,
-      messageCount: messageCount ?? this.messageCount,
-      imageCount: imageCount ?? this.imageCount,
+      aiProcessedContent: aiProcessedContent ?? this.aiProcessedContent,
+      publishStatus: publishStatus ?? this.publishStatus,
+      publishedTo: publishedTo ?? this.publishedTo,
+      lastProcessedAt: lastProcessedAt ?? this.lastProcessedAt,
     );
   }
 }

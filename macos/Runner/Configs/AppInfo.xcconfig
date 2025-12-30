@@ -8,7 +8,7 @@
 PRODUCT_NAME = cross
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.cross
+PRODUCT_BUNDLE_IDENTIFIER = com.craft.cross
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2025 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2025 com.craft. All rights reserved.
